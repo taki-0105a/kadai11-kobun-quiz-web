@@ -119,7 +119,9 @@ def load_bank():
         if s == "identification":
             key = (q["subCategory"], display_target(q))
             answer_pools.setdefault(key, set()).add(answer_of(q))
-        elif s == "meaning":
+        elif s == "meaning" and not q.get("promptText"):
+            # 設問文つきの問題（書き下し文を選ぶ問題など）は誤答を3つ決め打ちにしているので、
+            # その正解をほかの問題の誤答に回さない（漢文は同じ小分類に両方がある。iOS版と同じ）
             meaning_pools.setdefault(q["subCategory"], set()).add(q["meaning"])
 
     quizzable = set()
