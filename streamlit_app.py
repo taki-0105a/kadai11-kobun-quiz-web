@@ -17,6 +17,7 @@
 
 import json
 import random
+import re
 from pathlib import Path
 
 import streamlit as st
@@ -24,7 +25,7 @@ import streamlit as st
 DATA_PATH = Path(__file__).parent / "questions.json"
 
 HONORIFIC_TYPES = ["尊敬語", "謙譲語", "丁寧語"]
-MAJOR_ORDER = ["助動詞", "助詞", "敬語", "文学史"]
+MAJOR_ORDER = ["助動詞", "助詞", "敬語", "文学史", "漢文"]
 DIFFICULTIES = ["基礎", "標準", "発展"]
 
 INK = "#333333"        # 本文
@@ -180,16 +181,24 @@ def make_choices(q, count=4, seed=None):
     return chosen
 
 
+KAERITEN = re.compile("[\u3191-\u319F]+")
+
+
+def kaeri(s):
+    """漢文の返り点（Unicode の漢文記号）を小さく下げて描く。漢字と同じ大きさだと「一」「二」が漢数字に見えるため。"""
+    return KAERITEN.sub(lambda m: f'<span style="font-size:0.55em;vertical-align:-0.1em;">{m.group(0)}</span>', s)
+
+
 def highlighted(q):
     """本文の対象箇所を朱色にした HTML を返す。位置不明ならそのまま。"""
     text = q.get("text") or ""
     start, length = q.get("targetStart"), q.get("targetLength")
     if start is None or length is None or start < 0 or length <= 0 or start + length > len(text):
-        return text
+        return kaeri(text)
     return (
-        text[:start]
-        + f'<span style="color:{ACCENT};font-weight:700;">{text[start:start + length]}</span>'
-        + text[start + length:]
+        kaeri(text[:start])
+        + f'<span style="color:{ACCENT};font-weight:700;">{kaeri(text[start:start + length])}</span>'
+        + kaeri(text[start + length:])
     )
 
 
@@ -228,7 +237,7 @@ def go_select():
 # ================================================================== 出題設定
 st.markdown(
     f"<h2 style='color:{NAVY};margin-bottom:0;'>📜 古文文法テスト</h2>"
-    f"<p style='color:#667;margin-top:4px;'>助動詞・助詞・敬語の識別／文学史（全 {len(QUIZZABLE)} 問）</p>",
+    f"<p style='color:#667;margin-top:4px;'>助動詞・助詞・敬語の識別／文学史／漢文句法（全 {len(QUIZZABLE)} 問）</p>",
     unsafe_allow_html=True,
 )
 
@@ -299,7 +308,7 @@ elif ss.stage == "quiz":
             unsafe_allow_html=True,
         )
 
-    st.markdown(f"**{q['_prompt']}**")
+    st.markdown(f"**{kaeri(q['_prompt'])}**", unsafe_allow_html=True)
 
     if ss.selected is None:
         for i, c in enumerate(ss.choices):
